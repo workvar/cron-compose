@@ -2,7 +2,7 @@
 
 The Fiber v3 control plane exposes JSON under `/api/v1` for the Next.js UI and external callers. **Agents do not use this API** — they use the gRPC channel in [Agent Protocol](Agent-Protocol.md).
 
-- Browser: session cookie. External callers: bearer `api_token`.
+- Browser: session cookie. External callers: personal access token, `Authorization: Bearer ccpat_…` (created on the **MCP & AI tools** page).
 - Live run logs: SSE. Web terminal: WebSocket (not listed below).
 - Mutating endpoints write an `audit_log` entry.
 - Pagination: `?limit=&cursor=` → `{ items, next_cursor }`.
@@ -69,10 +69,17 @@ Paths below are relative to `/api/v1`.
 | GET | `/secrets` | Names and scopes (never values) |
 | POST | `/secrets` | Create; value encrypted at rest |
 | DELETE | `/secrets/:id` | Delete |
-| GET | `/api-tokens` | List caller’s tokens (no secrets) |
-| POST | `/api-tokens` | Create; plaintext shown once |
-| DELETE | `/api-tokens/:id` | Revoke |
+| GET | `/api-tokens` | List caller’s tokens (no secrets): name, prefix, role, expiry, last used |
+| POST | `/api-tokens` | `{name, role, expires_in_days}`; plaintext `token` shown once. Session only: a token cannot mint tokens |
+| DELETE | `/api-tokens/:id` | Revoke (immediate) |
 | GET | `/audit` | Paginated, filterable |
+
+## MCP
+
+| Method | Path | Purpose |
+|--------|------|---------|
+| POST | `/mcp` | Model Context Protocol (Streamable HTTP, JSON-RPC 2.0). Requires `Authorization: Bearer ccpat_…`; sessions are refused. See [MCP and AI tools](MCP.md) |
+| GET, DELETE | `/mcp` | `405` |
 
 ## Job templates
 

@@ -18,7 +18,7 @@ Multi-tenancy is deferred. One deployment is one tenant; `org_id` can be added l
 | **secret** | Encrypted value (`value_enc`), scoped global / server / job |
 | **run** | One execution: trigger, status, timing, exit code. ID may be agent-generated |
 | **run_log** | Chunked stdout/stderr, capped per run |
-| **api_token** | Programmatic access (hash only) |
+| **api_token** | Personal access tokens for REST and MCP: SHA-256 hash, display prefix, role cap, optional expiry |
 | **audit_log** | Who did what |
 | **notification_target** | Webhook / Slack / email, optional label and status filters |
 | **job_template** | Built-in or user-saved starting points for the wizard |

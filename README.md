@@ -54,6 +54,7 @@ production only those two ports are published in
   - [docs/data-model.md](docs/data-model.md) — entities and Postgres schema
   - [docs/agent-protocol.md](docs/agent-protocol.md) — enrollment, stream, log streaming
   - [docs/api.md](docs/api.md) — REST surface
+  - [docs/wiki/MCP.md](docs/wiki/MCP.md): MCP server, API tokens, and editor setup (Cursor, Claude, Codex, …)
   - [docs/connectors.md](docs/connectors.md) — host service managers (pm2, systemd, …)
   - [docs/security.md](docs/security.md) — auth, RBAC, secrets, threat model
   - [docs/roadmap.md](docs/roadmap.md) — phases and open questions

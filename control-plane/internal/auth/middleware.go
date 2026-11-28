@@ -63,7 +63,16 @@ func unauthenticated(c fiber.Ctx, message string) error {
 // Unauthenticated requests get 401 and the stale cookie is cleared so the next
 // visit can reach /login.
 func RequireAuth(secret []byte, store *Store, log *slog.Logger) fiber.Handler {
+	return RequireAuthOrToken(secret, store, log, nil)
+}
+
+// RequireAuthOrToken is RequireAuth that also accepts a personal access token as
+// `Authorization: Bearer ccpat_…`. tokens may be nil to accept sessions only.
+func RequireAuthOrToken(secret []byte, store *Store, log *slog.Logger, tokens TokenResolver) fiber.Handler {
 	return func(c fiber.Ctx) error {
+		if raw, ok := bearerPAT(c); ok && tokens != nil {
+			return authenticateToken(c, tokens, raw, true)
+		}
 		cookie := c.Cookies(cookieName)
 		if cookie == "" {
 			return unauthenticated(c, "missing session")
@@ -108,7 +117,17 @@ func RequireRole(min string) fiber.Handler {
 // OptionalAuth attaches user_id + role when a valid session cookie is present, and
 // otherwise continues. Used on routes that accept either a session or a bearer token.
 func OptionalAuth(secret []byte, store *Store, log *slog.Logger) fiber.Handler {
+	return OptionalAuthOrToken(secret, store, log, nil)
+}
+
+// OptionalAuthOrToken is OptionalAuth that also accepts a personal access token.
+// An invalid token is ignored here, like an invalid cookie, so the route's own
+// bearer handling (e.g. ccdep_ deploy tokens) still gets a chance.
+func OptionalAuthOrToken(secret []byte, store *Store, log *slog.Logger, tokens TokenResolver) fiber.Handler {
 	return func(c fiber.Ctx) error {
+		if raw, ok := bearerPAT(c); ok && tokens != nil {
+			return authenticateToken(c, tokens, raw, false)
+		}
 		cookie := c.Cookies(cookieName)
 		if cookie == "" {
 			return c.Next()

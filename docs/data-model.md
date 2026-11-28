@@ -144,10 +144,15 @@ create table api_tokens (
   user_id      text not null references users(id) on delete cascade,
   name         text not null,
   token_hash   text not null,
-  scopes       jsonb not null default '[]',
-  last_used_at timestamptz,
-  created_at   timestamptz not null default now()
+  scopes       jsonb not null default '[]',   -- unused; role below is the cap
+  last_used_at timestamptz,                    -- throttled to one write per minute
+  created_at   timestamptz not null default now(),
+  -- 0027_api_tokens_mcp.sql
+  prefix       text not null default '',       -- non-secret head, e.g. ccpat_Ab12Cd
+  role         text not null default 'viewer', -- viewer | operator | admin
+  expires_at   timestamptz                     -- null = never
 );
+create unique index api_tokens_token_hash_idx on api_tokens (token_hash);
 
 -- Audit trail
 create table audit_log (

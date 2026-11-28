@@ -574,3 +574,19 @@ export type JobTemplate = {
   created_by?: string | null;
   created_at: string;
 };
+
+/** Personal access token for the REST API and MCP endpoint. The secret is never listed. */
+export type ApiTokenRole = "viewer" | "operator" | "admin";
+
+export type ApiToken = {
+  id: string;
+  name: string;
+  prefix: string;
+  role: ApiTokenRole;
+  expires_at: string | null;
+  last_used_at: string | null;
+  created_at: string;
+};
+
+/** Returned once by POST /api-tokens; `token` is the only copy of the plaintext. */
+export type CreatedApiToken = ApiToken & { token: string };

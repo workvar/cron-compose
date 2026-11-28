@@ -19,6 +19,7 @@
 * [Data model](Data-Model.md)
 * [Agent protocol](Agent-Protocol.md)
 * [REST API](REST-API.md)
+* [MCP and AI tools](MCP.md)
 * [CLI](CLI.md)
 * [Connectors](Connectors.md)
 * [Web terminal](Web-Terminal.md)

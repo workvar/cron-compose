@@ -50,6 +50,7 @@ export function Sidebar({ me, serverCount }: { me: Me; serverCount: number }) {
       <div className="nav-section">
         <div className="nav-label">General</div>
         <NavLink href="/docs" icon={<IconClipboard />}>Docs</NavLink>
+        <NavLink href="/mcp" icon={<IconZap />}>MCP &amp; AI tools</NavLink>
         <NavLink href="/architecture" icon={<IconArchitecture />}>Architecture</NavLink>
         <NavLink href="/settings" icon={<IconSettings />}>Settings</NavLink>
       </div>

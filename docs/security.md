@@ -8,8 +8,14 @@ sandbox, and a short threat model.
 
 - MVP: email + password with a strong hash (Argon2id or bcrypt), session cookie
   (HttpOnly, Secure, SameSite=Lax).
-- External/API access: bearer `api_token`, stored only as a hash, shown in plaintext
-  once at creation, scoped and revocable.
+- External/API access: personal access token (`Authorization: Bearer ccpat_…`), stored
+  only as a SHA-256 hash, shown in plaintext once at creation, revocable, with an optional
+  expiry. Each token carries a role cap (viewer, operator or admin); the effective role is
+  the lower of that cap and the owner's current role. Tokens cannot create tokens, and
+  cannot satisfy passkey step-up.
+- MCP (`/api/v1/mcp`) accepts tokens only, never the session cookie, and refuses requests
+  whose `Origin` is another host. Tool results are redacted before they reach the model.
+  See [wiki/MCP.md](wiki/MCP.md).
 - Later: SSO via OIDC, optional TOTP MFA.
 
 ## Authorization (RBAC)
@@ -91,6 +97,7 @@ This is the record for "who scheduled this job" and "who ran this at 3am".
 | Threat                                   | Mitigation                                    |
 |------------------------------------------|-----------------------------------------------|
 | Stolen enrollment token                  | One-time use, short TTL, hash-only storage.   |
+| Leaked API token (e.g. editor config)    | Hash-only storage, role cap, expiry, instant revoke, `last_used_at`, audit log. |
 | Compromised agent cert                   | Revoke + deny-list, force re-enroll.          |
 | Eavesdropping on agent channel           | mTLS on the gRPC stream.                       |
 | Secret exposure at rest                  | AES-GCM envelope encryption; write-only API.  |

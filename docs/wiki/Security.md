@@ -7,7 +7,8 @@ CronCompose runs arbitrary shell scripts on the operator’s servers. Security i
 ## User authentication
 
 - Email + password, hashed (Argon2id / bcrypt). Session cookie `cc_session`: HMAC-SHA256, HttpOnly, SameSite=Lax, 7-day TTL. In production serve over TLS so `Secure` applies.
-- API tokens: bearer, stored only as a hash, plaintext shown once at creation, revocable.
+- API tokens: `Authorization: Bearer ccpat_…`, stored only as a SHA-256 hash, plaintext shown once at creation, revocable, optional expiry. The role cap (viewer, operator, admin) never exceeds the owner's current role. Tokens cannot create tokens or pass passkey step-up.
+- MCP (`/api/v1/mcp`) is token-only and rejects foreign `Origin` headers. See [MCP and AI tools](MCP.md).
 - Optional **OIDC SSO**: auto-provisions users by email with `OIDC_DEFAULT_ROLE` (default `viewer`). Password login stays available. See [Operations](Operations.md).
 
 Open endpoints (no user session): `/healthz`, `/api/v1/auth/login`, `/api/v1/agents/enroll` (one-time token of its own).

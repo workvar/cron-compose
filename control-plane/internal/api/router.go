@@ -10,6 +10,7 @@ import (
 
 	"github.com/croncompose/croncompose/control-plane/internal/agentenroll"
 	"github.com/croncompose/croncompose/control-plane/internal/agentgw"
+	"github.com/croncompose/croncompose/control-plane/internal/apitokens"
 	"github.com/croncompose/croncompose/control-plane/internal/audit"
 	"github.com/croncompose/croncompose/control-plane/internal/auth"
 	"github.com/croncompose/croncompose/control-plane/internal/connectors"
@@ -18,6 +19,7 @@ import (
 	"github.com/croncompose/croncompose/control-plane/internal/githubapp"
 	"github.com/croncompose/croncompose/control-plane/internal/hosttools"
 	"github.com/croncompose/croncompose/control-plane/internal/jobs"
+	"github.com/croncompose/croncompose/control-plane/internal/mcp"
 	"github.com/croncompose/croncompose/control-plane/internal/network"
 	"github.com/croncompose/croncompose/control-plane/internal/notify"
 	"github.com/croncompose/croncompose/control-plane/internal/pki"
@@ -92,6 +94,7 @@ func New(d Deps) *fiber.App {
 		return oauthSettings.Resolve(ctx, provider, envDefault)
 	})
 	waStore := auth.NewWebAuthnStore(d.Pool)
+	tokenStore := apitokens.NewStore(d.Pool)
 
 	v1 := app.Group("/api/v1")
 	auth.Register(v1, d.Log, userStore, d.SessionSecret, d.OIDC != nil, oauthSettings, d.GitHubOAuth, d.GitLabOAuth, d.PublicHTTPURL)
@@ -111,7 +114,8 @@ func New(d Deps) *fiber.App {
 		d.SeedAdminEmail, d.SeedAdminPassword, d.Pool,
 	))
 
-	authed := v1.Group("", auth.RequireAuth(d.SessionSecret, userStore, d.Log))
+	// Accepts a browser session or a personal access token (Bearer ccpat_…).
+	authed := v1.Group("", auth.RequireAuthOrToken(d.SessionSecret, userStore, d.Log, tokenStore))
 	auth.RegisterMe(authed, d.Log, userStore, d.SessionSecret, d.OIDC != nil)
 	authed.Get("/system/host", hostMetricsHandler())
 	stepUp := auth.RegisterPasskeys(v1, authed, d.Log, userStore, waStore, d.SessionSecret, d.PublicHTTPURL)
@@ -133,11 +137,14 @@ func New(d Deps) *fiber.App {
 	notify.Register(authed, d.Log, d.Pool, writer, d.Notifier)
 	notify.RegisterPush(authed, d.Log, d.Pool)
 	updates.Register(authed, d.Log, d.Pool, d.Updates, d.ManualUpdatePolicy, d.Gateway, writer)
+	apitokens.Register(authed, d.Log, tokenStore, writer)
+	// MCP for AI coding tools; tool calls loop back into this app's REST routes.
+	mcp.Register(authed, app, d.Log)
 	publicOrigin := strings.TrimSuffix(d.PublicHTTPURL, "/")
 	publicOrigin = strings.TrimSuffix(publicOrigin, "/api/v1")
 	publicOrigin = strings.TrimSuffix(publicOrigin, "/api")
 	deployH := deploys.Register(authed, d.Log, d.Pool, d.Gateway, writer, conns, publicOrigin, d.GitLabOrigin, d.GitHubApp, d.Crypto, stepUp)
-	deploys.RegisterPublic(v1, deployH, auth.OptionalAuth(d.SessionSecret, userStore, d.Log))
+	deploys.RegisterPublic(v1, deployH, auth.OptionalAuthOrToken(d.SessionSecret, userStore, d.Log, tokenStore))
 	// Lets a failed deploy trigger an automatic rollback without agentgw depending on
 	// the deploys package; see agentgw.DeployFinishedHook.
 	d.Gateway.SetDeployFinishedHook(deployH)

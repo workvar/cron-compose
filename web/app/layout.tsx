@@ -5,6 +5,7 @@ import "./dashboard.css";
 import "./wizard.css";
 import "./terminal.css";
 import "./connectors.css";
+import "./mcp.css";
 import "./landing.css";
 import type { Metadata } from "next";
 import { Outfit, Source_Sans_3 } from "next/font/google";

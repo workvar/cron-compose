@@ -4,7 +4,8 @@ The Fiber v3 control plane exposes a REST API under `/api/v1` for the Next.js UI
 external callers. Agents do **not** use this API; they use the gRPC channel in
 [agent-protocol.md](agent-protocol.md).
 
-- Auth: browser uses a session cookie; external callers use a bearer `api_token`.
+- Auth: browser uses a session cookie; external callers use a personal access token as
+  `Authorization: Bearer ccpat_…` (see [API tokens](#api-tokens)).
 - Content type: JSON.
 - Live data (run logs, status) uses SSE endpoints noted below.
 - All mutating endpoints write an `audit_log` entry.
@@ -106,11 +107,31 @@ OAuth start URLs (public): `GET /auth/github/start`, `GET /auth/gitlab/start`. P
 
 ## API tokens
 
-| Method | Path                 | Purpose                                  |
-|--------|----------------------|------------------------------------------|
-| GET    | `/api-tokens`        | List the caller's tokens (no secrets).   |
-| POST   | `/api-tokens`        | Create a token; plaintext shown once.    |
-| DELETE | `/api-tokens/:id`    | Revoke a token.                          |
+Personal access tokens (`ccpat_…`) authenticate every route under `/api/v1` as their owner. The effective role is
+the lower of the token's `role` and the owner's current role. Only a SHA-256 hash is stored.
+
+| Method | Path | Role | Notes |
+|--------|------|------|-------|
+| GET | `/api-tokens` | viewer | The caller's own tokens: `id, name, prefix, role, expires_at, last_used_at, created_at`. |
+| POST | `/api-tokens` | viewer, **session only** | Body `{name, role, expires_in_days}`. `role` is viewer, operator or admin (default viewer) and may not exceed the caller's role. `expires_in_days` 0 means never, max 1825. Returns the token plus `token` (plaintext, shown once). A request authenticated by a token gets `403 session_required`. |
+| DELETE | `/api-tokens/:id` | viewer | Revoke one of the caller's tokens. Immediate. |
+
+Errors: `401 unauthenticated` (unknown, revoked or expired token, with `WWW-Authenticate: Bearer`),
+`400 invalid` (bad name, role or expiry). Bearer values that are not `ccpat_` (for example `ccdep_` deploy
+tokens) are ignored by the session middleware and handled by the routes that accept them.
+
+## MCP
+
+| Method | Path | Notes |
+|--------|------|-------|
+| POST | `/mcp` | Model Context Protocol over Streamable HTTP. JSON-RPC 2.0, single message or batch. **Token only**: browser sessions get `401 token_required`. Requests with an `Origin` from another host get `403 bad_origin`. Notifications return `202`. |
+| GET, DELETE | `/mcp` | `405` (no server-initiated stream, no sessions). |
+
+Methods: `initialize`, `ping`, `tools/list`, `tools/call` (plus empty `resources/list` and `prompts/list`). Each
+tool call is executed in-process as the matching REST request with the caller's token, so RBAC, validation and
+audit logging are the same as calling the REST API directly. Responses are redacted (`env`, `*secret*`,
+`*token*`, `*password*`, `*api_key*`, `*credential*`) and capped at 100 KB. Tool list and editor setup:
+[wiki/MCP.md](wiki/MCP.md).
 
 ## Audit
 
