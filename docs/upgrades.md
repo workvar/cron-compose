@@ -23,6 +23,22 @@ migration and how to roll forward safely if you are debugging.
 
 ## Migration index
 
+### `0027_api_tokens_mcp.sql`: API tokens for REST and MCP (v0.0.67)
+
+Wires up the `api_tokens` table from `0001` for personal access tokens
+(`ccpat_…`) used by the REST API and the MCP endpoint (`/api/v1/mcp`). Adds:
+
+- `prefix` (text, default `''`): the non-secret head shown in the UI.
+- `role` (text, default `'viewer'`): the token's access cap (viewer, operator, admin).
+- `expires_at` (timestamptz, nullable): null means the token never expires.
+- A unique index on `token_hash` and an index on `(user_id, created_at desc)`.
+
+Additive only: no existing rows or columns change, and nothing reads the old
+`scopes` column. Uses `IF NOT EXISTS`, so re-running is safe. The unique index
+would fail only if two rows already shared a `token_hash`; nothing wrote to this
+table before v0.0.67, so a normal install has no rows. Rolling back the app
+leaves the columns unused, which is harmless. Agents are unaffected.
+
 ### `0022_deploy_run_as_user.sql` — deploy as OS account
 
 Adds `deploy_projects.run_as_user` so a project can clone/install/start as `pi`,
